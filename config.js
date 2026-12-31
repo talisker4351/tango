@@ -14,13 +14,15 @@ VIEWS.config = () => {
   <section class="panel"><h2>出題と発音</h2>
     ${sw('weakFirst', '苦手な単語を優先する', '間違いが多い単語から先に出します')}
     ${sw('retry', '間違えた単語をもう一度出す', '学習の最後に、正解するまで最大3回')}
-    ${sw('autoSpeak', '単語を自動で発音する', '電車などでは音量に注意してください')}
+    ${sw('listen', '「例文を聞く」問題を出す', '例文トレーニングで、音だけの問題を出します')}
+    ${sw('autoSpeak', '自動で発音する', '例文の問題では例文を、単語の問題では単語を読み上げます')}
     <div class="row"><span>発音の種類</span><select data-act="accent" aria-label="発音の種類">${options([['en-US', 'アメリカ'], ['en-GB', 'イギリス'], ['en-AU', 'オーストラリア']], s.accent)}</select></div>
     <div class="row"><span>画面の明るさ</span><select data-act="theme" aria-label="画面の明るさ">${options([['auto', '自動'], ['light', 'ライト'], ['dark', 'ダーク']], s.theme)}</select></div></section>
   <section class="panel"><h2>復習の間隔</h2>
     <form data-act="saveIntervals"><label class="field"><span>何日後に復習するか（カンマ区切り）</span><input type="text" name="v" inputmode="numeric" value="${s.intervals.join(', ')}"></label>
     <button class="btn">間隔を保存する</button></form>
     <details style="margin-top:8px"><summary>復習と習得度の決まり</summary><div class="sub" style="display:grid;gap:8px">
+      <p>例文トレーニングは、復習が進むごとに出し方が変わります。初回は「読む」、1回目の復習は「穴うめ」、2回目は「聞く」、3回目は「速読」、その後は3つを順に出します。間違えると前の形に戻ります。</p>
       <p>正解するたびに、次の復習が${s.intervals.join('日後 → ')}日後へと延びます。間隔が延びるのは、復習日が来てから正解した時だけです。</p>
       <p>間違えた単語は必ず翌日の復習に入り、その後の間隔も2段階短くなります。</p>
       <p>習得度は、正解すると上がり、間違えると下がります。すぐに答えられた時だけ4以上になり、5は最も長い間隔まで進んだ単語だけです。習得度4以上を「習得済み」と数えます。</p></div></details></section>

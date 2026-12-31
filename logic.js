@@ -57,17 +57,23 @@ function readChapter(text) {
   return c ? c.id : 0;
 }
 
-// 学習モードの名前と説明
+// 学習モードの名前と説明（group は学習画面での分類。group のないものは一覧に出さない）
 const MODES = {
-  card:   { name: 'フラッシュカード', desc: 'タップで意味を表示し、自分で判定' },
-  choice: { name: '4択問題',         desc: '4つの選択肢から正解を選ぶ' },
-  en2ja:  { name: '英語から日本語',   desc: '意味を日本語で入力' },
-  ja2en:  { name: '日本語から英語',   desc: 'つづりを英語で入力' },
-  weak:   { name: '苦手単語集中',     desc: '間違えた回数が多い順に出題' },
+  train:  { group: '例文で学ぶ', name: '例文トレーニング', desc: '復習のたびに「読む→穴うめ→聞く→速読」と進む' },
+  ex:     { group: '例文で学ぶ', name: '例文を読む',       desc: '文の中で、マーカーの単語の意味を答える' },
+  cloze:  { group: '例文で学ぶ', name: '例文の穴うめ',     desc: 'パート5のように、空所に入る単語を選ぶ' },
+  listen: { group: '例文で学ぶ', name: '例文を聞く',       desc: '文字を見ずに、音だけで意味をつかむ' },
+  speed:  { name: '例文の速読' }, // 例文トレーニングの中だけで出る
+  card:   { group: '単語だけで確認', name: 'フラッシュカード', desc: 'タップで意味を表示し、自分で判定' },
+  choice: { group: '単語だけで確認', name: '4択問題',         desc: '4つの選択肢から正解を選ぶ' },
+  en2ja:  { group: '単語だけで確認', name: '英語から日本語',   desc: '意味を日本語で入力' },
+  ja2en:  { group: '単語だけで確認', name: '日本語から英語',   desc: 'つづりを英語で入力' },
+  weak:   { group: '苦手をなくす', name: '苦手単語集中',     desc: '間違えた回数が多い順に出題' },
 };
 
 // 初期設定（設定画面から変更できるもの）
 const DEFAULT_SETTINGS = {
+  ver: 2,                         // 設定の版（2から例文中心の学習が標準）
   goalMin: 20,                    // 1日の学習目標（分）
   count: 20,                      // 1回の問題数
   newPerDay: 10,                  // 1日に始める新しい単語の数
@@ -77,9 +83,10 @@ const DEFAULT_SETTINGS = {
   autoSpeak: false,               // 単語を自動で発音
   accent: 'en-US',                // 発音の種類
   theme: 'auto',                  // 画面の明るさ
-  mode: 'card',                   // 前回使ったモード
+  listen: true,                   // 例文トレーニングで「聞く」問題を出す
+  mode: 'train',                  // 前回使ったモード
   scope: 'today',                 // 前回の出題範囲
-  weakFormat: 'choice',           // 苦手単語集中の出題形式
+  weakFormat: 'cloze',            // 苦手単語集中の出題形式
   choiceDir: 'en',                // 4択の向き（en=英語を見て意味を選ぶ）
   chapter: 0,                     // 学習する章（0=すべて、それ以外はCHAPTERSのid）
   part: 0,                        // 100語ごとの区切り（0=章全体）
@@ -89,7 +96,7 @@ const DEFAULT_SETTINGS = {
 };
 
 // 「すぐに分かった」とみなす秒数
-const FAST_MS = { choice: 5000, card: 5000, en2ja: 12000, ja2en: 12000 };
+const FAST_MS = { cloze: 10000, choice: 5000, card: 5000, en2ja: 12000, ja2en: 12000 };
 
 /* ---------- 日付（すべて iPhone の現地時間） ---------- */
 
@@ -329,6 +336,92 @@ function makeChoices(word, words, dir) {
   }
   return shuffle([word, ...wrong]).map((w) => ({ id: w.id, text: label(w) }));
 }
+
+/* ---------- 例文を使った問題 ---------- */
+
+// 規則どおりに変化しない単語（必要ならここに足す）
+const IRREGULAR = {
+  lay: 'laid', hang: 'hung', take: 'took|taken|taking', run: 'ran|running', hold: 'held', bend: 'bent',
+  break: 'broke|broken', wear: 'wore|worn', leave: 'left', meet: 'met', find: 'found', seek: 'sought',
+  shelf: 'shelves', criterion: 'criteria', undergo: 'underwent|undergone', oversee: 'oversaw|overseen', get: 'got|getting',
+};
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const plainEn = (s) => s.replace(/[À-ÿ]/g, (c) => c.normalize('NFD')[0]).replace(/[’‘]/g, "'"); // 文字数を変えずに é を e にする
+
+// 例文の中から見出し語を探す。{ index, text } か、見つからなければ null
+function exMatch(w) {
+  if (!w.ex) return null;
+  const ex = plainEn(w.ex);
+  for (const loose of [0, 1, 2]) { // そのままの形 → 語尾つき → 変化形 の順に探す
+    for (const form of enForms(w.en)) {
+      const base = form.replace(/ do$/, '').replace(/^not only x but.*/, 'not only').replace(/^can (?=you do me)/, '(?:can|could) ');
+      const re = base.split(' ').map((t) => {
+        if (t.startsWith('(')) return t;
+        if (t === "one's") return "(?:one's|my|your|his|her|our|their|its)";
+        const e = escapeRe(t);
+        if (loose === 0 || t.length < 3) return e;
+        const forms = [`${e}(?:${/[a-z]$/.test(t) ? t.slice(-1) : ''})?(?:s|es|ed|d|ing|er|'s)?`];
+        if (IRREGULAR[t]) forms.push(IRREGULAR[t]);
+        if (loose === 2 && /[ey]$/.test(t)) forms.push(`${escapeRe(t.slice(0, -1))}(?:ing|ied|ies|ed|es)`);
+        return `(?:${forms.join('|')})`;
+      }).join('[\\s-]+');
+      const m = ex.match(new RegExp(`(?<![a-z])${re}(?![a-z])`, 'i'));
+      if (m) return { index: m.index, text: w.ex.slice(m.index, m.index + m[0].length) };
+    }
+  }
+  return null;
+}
+
+// 穴うめ用に、例文を「前・語尾・後ろ」に分ける。空所の後ろに -ed などの語尾を残す
+function clozeParts(w) {
+  const m = exMatch(w);
+  if (!m) return null;
+  const a = plainEn(m.text).toLowerCase(), b = plainEn(w.en).toLowerCase();
+  let same = 0;
+  while (same < a.length && a[same] === b[same]) same++;
+  const tail = same >= b.length - 1 && !a.includes(' ') ? m.text.slice(same) : '';
+  return {
+    // 直前が a / an だと答えの1文字目が分かってしまうので、a/an と表示する
+    before: w.ex.slice(0, m.index).replace(/\ban? $/, 'a/an ').replace(/^An? $/, 'A/An '),
+    tail, after: w.ex.slice(m.index + m.text.length),
+  };
+}
+
+// 穴うめの選択肢。同じ品詞・同じ語数を優先し、意味が重なる単語は入れない
+function makeCloze(word, words) {
+  const parts = (w) => w.ja.normalize('NFKC').replace(/\(.*?\)|\[.*?\]/g, '').split(/[、,;・]/).map((s) => coreJa(normJa(s))).filter(Boolean);
+  const mine = new Set(parts(word)), size = (w) => w.en.split(' ').length;
+  const used = new Set([normEn(word.en)]);
+  const score = (w) => (w.pos === word.pos ? 2 : 0) + (size(w) === size(word) ? 2 : (size(w) > 1) === (size(word) > 1) ? 1 : 0) + ((w.ch || 0) === (word.ch || 0) ? 1 : 0);
+  const wrong = [];
+  for (const w of shuffle(words).sort((a, b) => score(b) - score(a))) {
+    const key = normEn(w.en);
+    if (used.has(key) || /[/()]/.test(w.en) || parts(w).some((p) => mine.has(p))) continue;
+    used.add(key);
+    wrong.push(w);
+    if (wrong.length === 3) break;
+  }
+  return shuffle([word, ...wrong]).map((w) => ({ id: w.id, text: w.en.replace(/[.!?]$/, '') }));
+}
+
+/* 例文トレーニングで、その単語を次にどの形で出すか。
+   復習の段（stage）が進むほど、本番に近い形になる */
+const STEPS = ['ex', 'cloze', 'listen', 'speed'];
+function pickFormat(w, mode, listen = true) {
+  const has = !!exMatch(w);
+  let f = mode;
+  if (mode === 'train') {
+    if (!has) return 'card';
+    const step = isNew(w) ? 0 : w.stage;
+    f = step < STEPS.length ? STEPS[step] : ['cloze', 'listen', 'speed'][w.right % 3];
+    if (f === 'listen' && !listen) f = 'speed';
+  }
+  if (!has && (f === 'ex' || f === 'speed')) return 'card';
+  if (!has && f === 'cloze') return 'choice';
+  return f;
+}
+// 速読の目標時間。1分あたり約150語（本番のリーディングに必要な速さの目安）＋考える時間
+const speedLimit = (w) => 2500 + w.ex.split(/\s+/).length * 400;
 
 /* ---------- 集計 ---------- */
 
@@ -577,8 +670,13 @@ function cleanSettings(s) {
   }
   if (!chapterById(out.chapter)) out.chapter = 0;
   if (!(Number.isInteger(out.part) && out.part >= 0 && out.part <= partCount(out.chapter))) out.part = 0;
-  if (!MODES[out.mode]) out.mode = DEFAULT_SETTINGS.mode;
-  if (!MODES[out.weakFormat] || out.weakFormat === 'weak') out.weakFormat = DEFAULT_SETTINGS.weakFormat;
+  if (s.ver !== 2) { // 前の版から更新した時は、例文中心の学習に切り替える
+    out.ver = 2;
+    out.mode = DEFAULT_SETTINGS.mode;
+    out.weakFormat = DEFAULT_SETTINGS.weakFormat;
+  }
+  if (!MODES[out.mode]?.group) out.mode = DEFAULT_SETTINGS.mode;
+  if (!MODES[out.weakFormat]?.group || out.weakFormat === 'weak') out.weakFormat = DEFAULT_SETTINGS.weakFormat;
   for (const k of ['goalMin', 'count', 'newPerDay', 'rangeFrom', 'rangeTo']) if (!(out[k] >= 0)) out[k] = DEFAULT_SETTINGS[k];
   return out;
 }
@@ -586,4 +684,4 @@ const validIntervals = (a) => Array.isArray(a) && a.length >= 1 && a.length <= 1
   a.every((n, i) => Number.isInteger(n) && n >= 1 && n <= 365 && (i === 0 || n > a[i - 1]));
 
 // 自動テスト（パソコンのNode.js）から読み込むための1行。アプリの動作には関係ありません
-if (typeof module !== 'undefined') module.exports = { newWord, newDay, applyAnswer, judgeJa, judgeEn, isClose, pickWords, makeChoices, streak, totals, rate, aggregate, parseCSV, toCSV, readWords, planImport, wordsToCSV, readBackup, cleanSettings, addDays, diffDays, ymd, DEFAULT_SETTINGS, isWeak, isDue, dueList, newList, validIntervals, inChapter, CHAPTERS, readChapter, noText, partCount };
+if (typeof module !== 'undefined') module.exports = { newWord, newDay, applyAnswer, judgeJa, judgeEn, isClose, pickWords, makeChoices, streak, totals, rate, aggregate, parseCSV, toCSV, readWords, planImport, wordsToCSV, readBackup, cleanSettings, addDays, diffDays, ymd, DEFAULT_SETTINGS, isWeak, isDue, dueList, newList, validIntervals, inChapter, CHAPTERS, readChapter, noText, partCount, exMatch, clozeParts, makeCloze, pickFormat, speedLimit };

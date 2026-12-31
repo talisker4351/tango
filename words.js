@@ -87,12 +87,14 @@ VIEWS.word = (id) => {
 };
 
 // 単語・意味・例文のかたまり（詳細画面と、解答後の画面で共通）
-function detailHTML(w) {
-  return `<div class="detail"><div class="top"><div>
-      <h1 class="en word"><span class="stroke">${h(w.en)}</span></h1>
+// exFirst: 例文で学ぶ時は、例文を一番上に大きく出す
+function detailHTML(w, exFirst = false) {
+  const ex = w.ex ? `<div class="ex top ${exFirst ? 'first' : ''}"><div><p class="en" lang="en">${markWord(w, exFirst)}</p>${w.exJa ? `<p class="${exFirst ? 'exja' : 'sub'}">${h(w.exJa)}</p>` : ''}</div>${speakButton(w.id, 'ex')}</div>` : '';
+  return `<div class="detail">${exFirst ? ex : ''}<div class="top"><div>
+      <h1 class="en word">${exFirst ? h(w.en) : `<span class="stroke">${h(w.en)}</span>`}</h1>
       <p class="sub">${w.no === null ? '' : `No.${noText(w)}　`}${w.ipa ? `/${h(w.ipa)}/` : ''}</p></div>${speakButton(w.id)}</div>
     <p class="mean">${w.pos ? `<span class="pos">${h(w.pos)}</span>` : ''}${h(w.ja)}</p>
-    ${w.ex ? `<div class="ex top"><div><p class="en">${boldWord(w)}</p>${w.exJa ? `<p class="sub">${h(w.exJa)}</p>` : ''}</div>${speakButton(w.id, 'ex')}</div>` : ''}${noteHTML(w)}</div>`;
+    ${exFirst ? '' : ex}${noteHTML(w)}</div>`;
 }
 // 解説。「【類】〜」のように書いた行は、見出しを小さな札にして表示する
 function noteHTML(w) {
@@ -102,11 +104,11 @@ function noteHTML(w) {
     return m ? `<li><span class="tag">${h(m[1])}</span><span>${h(m[2])}</span></li>` : `<li><span>${h(line)}</span></li>`;
   }).join('')}</ul>`;
 }
-// 例文の中の見出し語を太字にする
-function boldWord(w) {
-  const stem = w.en.toLowerCase().replace(/(e|y)$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const m = stem.length >= 2 && w.ex.match(new RegExp(`\\b${stem}[a-z]{0,4}\\b`, 'i'));
-  return m ? h(w.ex.slice(0, m.index)) + `<b>${h(m[0])}</b>` + h(w.ex.slice(m.index + m[0].length)) : h(w.ex);
+// 例文の中の見出し語を目立たせる（stroke: 蛍光マーカーを引く。なければ太字）
+function markWord(w, stroke) {
+  const m = exMatch(w);
+  if (!m) return h(w.ex);
+  return `${h(w.ex.slice(0, m.index))}<b${stroke ? ' class="stroke"' : ''}>${h(m.text)}</b>${h(w.ex.slice(m.index + m.text.length))}`;
 }
 
 ACTIONS.setLevel = async (el) => {

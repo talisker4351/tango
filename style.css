@@ -286,3 +286,26 @@ dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog p { margin: 8px 0 20px; white-space: pre-line; }
 @media (min-width: 700px) { dialog { margin: auto; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- 例文で学ぶ ---------- */
+.group { font-size: 15px; margin: 20px 4px 8px; }
+.group + .modes button { min-height: 60px; }
+.sentence.en, .ask .sentence.en { font-size: clamp(24px, 7.2vw, 32px); line-height: 1.5; font-weight: 500; text-align: left; width: 100%; }
+.sentence b { font-weight: 700; }
+.stroke { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ask .exja { width: 100%; text-align: left; font-size: 17px; line-height: 1.6; font-weight: 600; }
+.ask > .sub { width: 100%; }
+.blank { display: inline-block; width: 4.2em; max-width: 60%; height: 1.15em; vertical-align: -.2em; margin: 0 .08em; background: var(--stroke); border-bottom: 2px solid var(--ink); border-radius: 3px 3px 0 0; }
+.choices.two { grid-template-columns: 1fr 1fr; }
+.choices.two .choice { min-height: 64px; text-align: center; padding: 8px 10px; font-size: 18px; }
+.ex.first { margin-top: 0; padding-top: 0; padding-bottom: 14px; margin-bottom: 14px; border-top: 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+.ex.first .en { font-size: 23px; line-height: 1.45; }
+.ex.first .exja { font-size: 16px; font-weight: 600; line-height: 1.6; margin-top: 6px; }
+.ex.first + .top .word { font-size: 24px; }
+.hear { width: 112px; height: 112px; display: grid; place-content: center; border-radius: 50%; background: var(--marker); color: var(--on-marker); margin-bottom: 12px; }
+.hear svg { width: 52px; height: 52px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ask .btn.small { margin-top: 10px; }
+.under { gap: 20px; }
+.timer { height: 8px; margin-top: 10px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.timer i { display: block; height: 100%; background: var(--marker); transform-origin: left; animation: shrink linear forwards; }
+@keyframes shrink { to { transform: scaleX(0); } }

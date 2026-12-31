@@ -168,15 +168,21 @@ const speakButton = (id, part = 'word') => `<button type="button" class="speak" 
 /* ---------- 発音（iPhoneに入っている読み上げを使うので無料・通信不要） ---------- */
 
 let player = null;
-function speakText(text) {
+function speakText(text, rate = 0.92) {
   if (!('speechSynthesis' in window)) return toast('この環境では発音を再生できません。');
-  speechSynthesis.cancel();
+  const wasSpeaking = speechSynthesis.speaking || speechSynthesis.pending;
+  if (wasSpeaking) speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[()]/g, '').replace(/\//g, ', '));
   u.lang = S.settings.accent;
   const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === u.lang);
   if (voice) u.voice = voice;
-  u.rate = 0.92;
-  speechSynthesis.speak(u);
+  u.rate = rate;
+  // 止めた直後に話し始めると音が出ないことがあるので、少しだけ待つ
+  if (wasSpeaking) setTimeout(() => speechSynthesis.speak(u), 80); else speechSynthesis.speak(u);
+}
+function stopSpeaking() {
+  if (player) player.pause();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 function speakWord(w) {
   if (player) player.pause();
@@ -186,7 +192,9 @@ function speakWord(w) {
 }
 ACTIONS.speak = (el) => {
   const w = S.words.get(el.dataset.id);
-  if (w) el.dataset.part === 'ex' ? speakText(w.ex) : speakWord(w);
+  if (!w) return;
+  if (el.dataset.part === 'word') return speakWord(w);
+  speakText(w.ex || w.en, el.dataset.part === 'slow' ? 0.65 : undefined);
 };
 
 /* ---------- ホーム画面 ---------- */
@@ -295,7 +303,7 @@ ACTIONS.addSamples = async () => {
     render();
   }
 };
-ACTIONS.startToday = () => startSession({ mode: S.settings.mode === 'weak' ? 'card' : S.settings.mode, scope: 'today', count: S.settings.count });
+ACTIONS.startToday = () => startSession({ mode: S.settings.mode === 'weak' ? 'train' : S.settings.mode, scope: 'today', count: S.settings.count });
 
 function applyTheme() {
   const t = S.settings.theme;
