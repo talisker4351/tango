@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>単語マーカー</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="単語マーカーは、TOEICの英単語を毎日覚えるためのiPhone向け学習アプリ。CSVで単語を取り込み、4択・フラッシュカード・入力問題で学習し、間隔反復で復習する。黄色い蛍光マーカーを基調にした、白と黒のすっきりした画面。">
+<!-- 外部への通信を禁止する安全設定（単語データが外に送られない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#ECEEF1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1116" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<!-- ホーム画面に追加した時に、アプリとして全画面で開くための設定 -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="単語マーカー">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" tabindex="-1"></main>
+
+<nav id="tabs" aria-label="メニュー" hidden>
+  <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>ホーム</a>
+  <a href="#study"><svg viewBox="0 0 24 24"><path d="M4 7h12v13H4zM8 7V4h12v13h-4"/></svg>学習</a>
+  <a href="#words"><svg viewBox="0 0 24 24"><path d="M5 4h13a1 1 0 0 1 1 1v15H7a2 2 0 0 1-2-2zm0 14a2 2 0 0 1 2-2h12M9 8h6"/></svg>単語帳</a>
+  <a href="#log"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>記録</a>
+  <a href="#config"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>設定</a>
+</nav>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dialog"></dialog>
+
+<script src="sample.js"></script>
+<script src="logic.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+<script src="words.js"></script>
+<script src="study.js"></script>
+<script src="log.js"></script>
+<script src="config.js"></script>
+<script src="start.js"></script>
+</body>
+</html>
