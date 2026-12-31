@@ -129,7 +129,7 @@ VIEWS.session = () => {
   if (['card', 'ex', 'listen', 'speed'].includes(ses.format)) {
     if (ses.phase === 'ask' && ses.format !== 'card') return top + exAskHTML(w, again);
     if (ses.phase === 'ask') {
-      return `${top}<button class="ask" data-act="flip" id="focus">${again}${en}<span class="sub">タップで意味を表示</span></button>
+      return `${top}<div class="ask tap" data-act="flip" id="focus">${again}${en}<p class="sub">タップで意味を表示</p><div class="sound">${speakButton(w.id)}</div></div>
         <div class="under">${ses.undo ? '<button class="text" data-act="undo">直前の判定を取り消す</button>' : ''}</div>
         <button class="btn main" data-act="flip">意味を見る</button>`;
     }
@@ -173,8 +173,9 @@ function exAskHTML(w, again) {
   }
   const speed = ses.format === 'speed';
   return `${speed ? `<div class="timer" aria-hidden="true"><i style="animation-duration:${speedLimit(w)}ms"></i></div>` : ''}
-    <button class="ask" data-act="flip" id="focus">${again}<span class="en sentence" lang="en">${markWord(w, true)}</span>
-      <span class="sub">${speed ? '線がなくなる前に、文の意味をつかむ' : 'マーカーの単語は、この文でどんな意味？'}</span></button>
+    <div class="ask tap" data-act="flip" id="focus">${again}<p class="en sentence" lang="en">${markWord(w, true)}</p>
+      <p class="sub">${speed ? '線がなくなる前に、文の意味をつかむ' : 'マーカーの単語は、この文でどんな意味？'}</p>
+      ${speed ? '' : `<div class="sound">${speakButton(w.id, 'ex')}<button class="btn small" data-act="speak" data-id="${w.id}" data-part="slow">ゆっくり聞く</button></div>`}</div>
     <div class="under">${undo}</div>
     <button class="btn main" data-act="flip">意味を見る</button>`;
 }
@@ -306,7 +307,9 @@ async function advance() {
 ACTIONS.quit = async () => {
   stopSpeaking();
   if (ses && ses.results.length) return finish(); // 1問ごとに保存済みなので、途中でやめても記録は残る
+  const closing = ses;
   await flushTime();
+  if (ses !== closing) return; // 閉じている間に次の学習が始まっていたら、そちらは閉じない
   ses = null; clock = null;
   go('home');
 };

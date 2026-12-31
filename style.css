@@ -309,3 +309,7 @@ dialog p { margin: 8px 0 20px; white-space: pre-line; }
 .timer { height: 8px; margin-top: 10px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .timer i { display: block; height: 100%; background: var(--marker); transform-origin: left; animation: shrink linear forwards; }
 @keyframes shrink { to { transform: scaleX(0); } }
+
+.tap { cursor: pointer; }
+.sound { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+.sound .btn.small { margin-top: 0; min-height: 48px; }
